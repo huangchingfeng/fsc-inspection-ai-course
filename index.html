@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金管會檢查局 AI 提示詞產生器｜生成式 AI 公務應用實戰</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+        :root {
+            --brand-teal: #0D9488;
+            --brand-teal-dark: #0F766E;
+            --brand-teal-light: #CCFBF1;
+            --brand-navy: #1E293B;
+            --brand-warm: #F59E0B;
+            --bg-light: #F0FDFA;
+            --card-shadow: 0 4px 12px rgba(13,148,136,0.08), 0 2px 4px rgba(0,0,0,0.04);
+            --card-radius: 12px;
+            --gradient-teal: linear-gradient(135deg, #0D9488 0%, #14B8A6 100%);
+            --gradient-dark: linear-gradient(135deg, #0F172A 0%, #1E293B 50%, #1E3A5F 100%);
+        }
+        body { background-color: var(--bg-light); font-family: 'Inter', 'Noto Sans TC', sans-serif; color: var(--brand-navy); }
+        .navbar { background: #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .navbar-brand { color: #1a1a1a !important; font-weight: 700; font-size: 1.05rem; }
+        .main-container { margin-top: 24px; margin-bottom: 60px; }
+        .card { border-radius: var(--card-radius); box-shadow: var(--card-shadow); border: 1px solid rgba(13,148,136,0.1); background: white; }
+        .card-header { border-bottom: 2px solid var(--brand-teal-light); background: white !important; }
+        .form-control-lg { min-height: 120px; font-family: 'Noto Sans TC', monospace; font-size: 0.95rem; border-color: rgba(13,148,136,0.2); }
+        .form-control-lg:focus { border-color: var(--brand-teal); box-shadow: 0 0 0 3px rgba(13,148,136,0.15); }
+        .form-select:focus { border-color: var(--brand-teal); box-shadow: 0 0 0 3px rgba(13,148,136,0.15); }
+        .output-container {
+            background: linear-gradient(135deg, #F0FDFA 0%, #F0FDF4 100%);
+            border: 2px dashed rgba(13,148,136,0.3); padding: 24px;
+            border-radius: 10px; position: relative; white-space: pre-wrap;
+            word-wrap: break-word; font-family: 'Noto Sans TC', monospace;
+            min-height: 200px; font-size: 0.95rem; line-height: 1.7;
+        }
+        .copy-btn { position: absolute; top: 12px; right: 12px; }
+        .template-count { font-size: 0.78rem; color: var(--brand-navy); opacity: 0.5; margin-left: 4px; }
+        .filter-btn { border-radius: 20px; padding: 6px 16px; font-size: 0.9rem; border: 1.5px solid rgba(13,148,136,0.3); color: var(--brand-teal-dark); background: white; transition: all 0.2s; }
+        .filter-btn:hover { background: var(--brand-teal-light); border-color: var(--brand-teal); }
+        .filter-btn.active { font-weight: 700; background: var(--gradient-teal) !important; color: white !important; border-color: var(--brand-teal) !important; box-shadow: 0 2px 8px rgba(13,148,136,0.3); }
+        .hero-section {
+            background: var(--gradient-dark);
+            color: white; padding: 48px 20px 40px; border-radius: var(--card-radius);
+            text-align: center; margin-bottom: 24px; position: relative; overflow: hidden;
+        }
+        .hero-section::before {
+            content: ''; position: absolute; top: -60%; right: -30%; width: 80%; height: 160%;
+            background: radial-gradient(ellipse, rgba(13,148,136,0.15) 0%, transparent 60%);
+        }
+        .hero-section::after {
+            content: ''; position: absolute; bottom: -40%; left: -20%; width: 60%; height: 100%;
+            background: radial-gradient(ellipse, rgba(245,158,11,0.06) 0%, transparent 55%);
+        }
+        .hero-section * { position: relative; z-index: 1; }
+        .hero-section h1 { font-size: 2rem; font-weight: 900; }
+        .hero-section h1 span { color: #5EEAD4; }
+        .hero-section .hero-sub { opacity: 0.75; font-size: 0.95rem; margin: 8px 0 16px; }
+        .hero-section .hero-motto { color: #5EEAD4; font-size: 1rem; font-weight: 600; letter-spacing: 2px; margin: 8px 0; }
+        .stat-badge {
+            display: inline-block; background: rgba(13,148,136,0.2);
+            padding: 5px 16px; border-radius: 20px; font-size: 0.85rem; margin: 4px;
+            border: 1px solid rgba(13,148,136,0.3);
+        }
+        .hero-wave { position: absolute; bottom: 0; left: 0; width: 100%; z-index: 0; }
+        .info-card { background: var(--brand-teal-light); border-left: 4px solid var(--brand-teal); padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+        .info-card-blue { background: #EFF6FF; border-left: 4px solid #3B82F6; padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; }
+        .info-card-amber { background: #FFFBEB; border-left: 4px solid var(--brand-warm); padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; }
+        .btn-primary { background: var(--gradient-teal); border: none; color: white; font-weight: 700; box-shadow: 0 2px 8px rgba(13,148,136,0.3); }
+        .btn-primary:hover { background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%); color: white; }
+        .tool-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .tool-link { background: rgba(13,148,136,0.06); padding: 5px 14px; border-radius: 16px; font-size: 0.82rem; color: var(--brand-teal-dark); text-decoration: none; border: 1px solid rgba(13,148,136,0.15); transition: all 0.2s; }
+        .tool-link:hover { background: var(--brand-teal-light); border-color: var(--brand-teal); }
+        .slides-card { background: white; border-radius: var(--card-radius); box-shadow: var(--card-shadow); border: 1px solid rgba(13,148,136,0.1); overflow: hidden; margin-bottom: 16px; }
+        .slides-card .slides-header { background: var(--gradient-dark); padding: 16px 20px; color: white; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+        .slides-card .slides-header h5 { margin: 0; color: #5EEAD4; font-weight: 700; }
+        .slides-card .slides-header a { color: rgba(255,255,255,0.7); font-size: 0.85rem; text-decoration: none; }
+        .slides-card .slides-header a:hover { color: #5EEAD4; }
+        .slides-card .slides-body { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; }
+        .slides-card .slides-body iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+        .ethics-card { background: var(--gradient-dark); border-radius: var(--card-radius); padding: 24px; margin-bottom: 16px; color: white; box-shadow: 0 4px 16px rgba(30,41,59,0.2); }
+        .ethics-card h5 { color: #5EEAD4; font-weight: 700; margin-bottom: 16px; }
+        .ethics-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; background: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.05); }
+        .ethics-item:hover { background: rgba(255,255,255,0.1); }
+        .ethics-icon { font-size: 1.3rem; flex-shrink: 0; }
+        .ethics-item p { margin: 0; font-size: 0.9rem; color: rgba(255,255,255,0.8); }
+        .ethics-item strong { color: #5EEAD4; }
+        .instructor-section { background: var(--gradient-dark); color: white; border-radius: var(--card-radius); padding: 40px 30px; margin-top: 40px; position: relative; overflow: hidden; box-shadow: 0 4px 20px rgba(30,41,59,0.2); }
+        .instructor-section::before { content: ''; position: absolute; top: -50%; right: -30%; width: 70%; height: 150%; background: radial-gradient(ellipse, rgba(13,148,136,0.08) 0%, transparent 55%); }
+        .instructor-section * { position: relative; }
+        .instructor-section h3 { color: #5EEAD4; font-weight: 800; margin-bottom: 20px; }
+        .instructor-section h6 { color: #5EEAD4; font-weight: 700; }
+        .instructor-section .title { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; }
+        .instructor-section .subtitle { color: rgba(255,255,255,0.65); font-size: 0.95rem; margin-bottom: 16px; }
+        .exp-list { list-style: none; padding: 0; }
+        .exp-list li { padding: 4px 0; font-size: 0.9rem; color: rgba(255,255,255,0.8); }
+        .exp-list li::before { content: ''; display: inline-block; width: 8px; height: 8px; background: var(--gradient-teal); border-radius: 50%; margin-right: 10px; vertical-align: middle; }
+        .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; }
+        .contact-item { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); padding: 14px 16px; border-radius: 10px; text-align: center; transition: all 0.2s; }
+        .contact-item:hover { background: rgba(255,255,255,0.1); border-color: rgba(13,148,136,0.3); }
+        .contact-item a { color: #5EEAD4; text-decoration: none; font-weight: 600; }
+        .contact-item .label { font-size: 0.78rem; color: rgba(255,255,255,0.45); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
+        .footer { text-align: center; padding: 30px 0; color: var(--brand-navy); opacity: 0.5; font-size: 0.85rem; }
+        .footer a { color: var(--brand-teal); text-decoration: none; }
+    </style>
+<style>
+.material-link { display:inline-flex; align-items:center; gap:8px; background:var(--brand-teal-light); border:1px solid var(--brand-teal); color:var(--brand-teal-dark); border-radius:8px; padding:10px 16px; font-weight:700; text-decoration:none; margin-bottom:16px; }
+.material-link:hover { background:#99F6E4; color:var(--brand-teal-dark); }
+.fmt-tag { font-size:.72rem; font-weight:700; color:#fff; padding:2px 8px; border-radius:5px; }
+.mat-folder { display:block; text-decoration:none; background:#fff; border:1.5px solid rgba(13,148,136,0.2); border-radius:12px; padding:20px; text-align:center; transition:all .2s; height:100%; }
+.mat-folder:hover { border-color:var(--brand-teal); box-shadow:0 6px 18px rgba(13,148,136,0.15); transform:translateY(-2px); }
+.mat-folder-icon { font-size:2rem; margin-bottom:8px; }
+.mat-folder-name { font-weight:700; color:var(--brand-navy); font-size:1rem; }
+.mat-folder-desc { font-size:.82rem; color:#6B7280; margin:6px 0 12px; }
+.mat-folder-cta { display:inline-block; background:var(--brand-teal-light); color:var(--brand-teal-dark); font-weight:700; font-size:.85rem; padding:6px 16px; border-radius:20px; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="container-fluid">
+    <span class="navbar-brand mb-0 h1"><i class="bi bi-shield-check me-2" style="color:var(--brand-teal)"></i>金管會檢查局｜AI 提示詞產生器</span>
+  </div>
+</nav>
+
+<div class="container main-container">
+  <div class="hero-section">
+    <h1>🏛️ 金管會檢查局 <span>AI 提示詞產生器</span></h1>
+    <div class="hero-motto">「 會用 · 懂用 · 好用 · 每天用 」</div>
+    <div class="hero-sub">生成式 AI 公務應用實戰 — 角色 × 情境 × 期望，一鍵生成金融檢查專業 AI 指令</div>
+    <div class="mt-3">
+      <span class="stat-badge">📋 60 個會計實戰模板</span>
+      <span class="stat-badge">🗂️ 3 個課程單元</span>
+      <span class="stat-badge">📎 60 份練習素材</span>
+    </div>
+    <div class="mt-2" style="font-size:0.78rem;opacity:0.55;">
+      第 1 小時 下對指令 20 個 ｜ 第 2 小時 Excel 數據 20 個 ｜ 第 3 小時 簡報知識庫 20 個
+    </div>
+    <svg class="hero-wave" viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 40C240 10 480 55 720 35C960 15 1200 50 1440 30V60H0V40Z" fill="rgba(13,148,136,0.08)"/><path d="M0 50C300 25 600 55 900 40C1100 30 1300 50 1440 45V60H0V50Z" fill="rgba(245,158,11,0.04)"/></svg>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="info-card">
+        <strong>💡 使用方法：</strong>選擇課程單元和案例 → 下載練習素材 → 參考或修改預設的角色/情境/期望 → 複製生成的 Prompt → 貼到 Gemini 使用
+      </div>
+
+      <div class="info-card-blue">
+        <strong>🔗 課程 AI 工具：</strong>
+        <div class="tool-links">
+          <a href="https://gemini.google.com" target="_blank" class="tool-link">Gemini</a>
+          <a href="https://notebooklm.google.com" target="_blank" class="tool-link">NotebookLM</a>
+          <a href="https://claude.ai" target="_blank" class="tool-link">Claude AI</a>
+          <a href="https://manus.ai" target="_blank" class="tool-link">Manus</a>
+          <a href="https://aistudio.google.com" target="_blank" class="tool-link">Google AI Studio</a>
+        </div>
+      </div>
+
+      <div class="ethics-card">
+        <h5><i class="bi bi-shield-check me-2"></i>AI 使用準則（會計場域必讀）</h5>
+        <div class="ethics-item"><span class="ethics-icon">🔒</span><p><strong>機密零輸入：</strong>真實金額、人名、統編、帳號一律用代號替換，不輸入 AI</p></div>
+        <div class="ethics-item"><span class="ethics-icon">🧮</span><p><strong>數字必驗算：</strong>AI 算的數字一定要用 SUMIF 反向驗算或抽樣核對後才使用</p></div>
+        <div class="ethics-item"><span class="ethics-icon">🤝</span><p><strong>人機分工：</strong>AI 做第一版草稿，專業判斷與最終責任在你——你是機長</p></div>
+        <div class="ethics-item"><span class="ethics-icon">🌐</span><p><strong>用對工具：</strong>使用機關核可帳號與國際主流服務（ChatGPT／Gemini／Claude／NotebookLM），依行政院生成式 AI 指引辦理</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header bg-white p-3">
+          <h5 class="mb-3"><i class="bi bi-funnel me-2"></i>1. 選擇單元與案例</h5>
+          <div id="category-filters" class="mb-3 d-flex flex-wrap gap-2"></div>
+          <select id="templateSelector" class="form-select form-select-lg"></select>
+        </div>
+        <div class="card-body p-4" id="prompt-form-container"></div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-header bg-white p-3"><h5 class="mb-0"><i class="bi bi-clipboard-check me-2"></i>2. 複製生成結果</h5></div>
+        <div class="card-body p-4">
+          <div id="output" class="output-container">請在上方選擇案例並填寫內容...</div>
+          <button id="copyBtn" class="btn btn-primary copy-btn"><i class="bi bi-clipboard me-1"></i>複製</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-lg-10">
+      <div class="instructor-section">
+        <h3><i class="bi bi-person-badge me-2"></i>講師介紹</h3>
+        <div class="title">黃敬峰（阿峰老師／AI峰哥）</div>
+        <div class="subtitle">AI 應用與導入顧問｜Autolab 創辦人｜讓每個人都會用 AI 解決工作問題</div>
+        <div class="row">
+          <div class="col-md-6 mb-3"><h6>教學實績</h6><ul class="exp-list">
+            <li>400+ 家企業合作、300+ 場培訓</li><li>10,000+ 學員實戰驗證</li>
+            <li>Google Gemini 認證講師</li><li>教學理念：會用、懂用、好用、每天用</li></ul></div>
+          <div class="col-md-6 mb-3"><h6>代表客戶</h6><ul class="exp-list">
+            <li>工研院產業學院（2026 年度合作）</li><li>國泰人壽、富邦金控</li>
+            <li>台灣大哥大、中華電信</li><li>紳捷、電通集團、金管會檢查局</li></ul></div>
+        </div>
+        <hr style="border-color:rgba(255,255,255,0.15);margin:24px 0;">
+        <h6 style="margin-bottom:12px;">聯絡資訊 & 社群</h6>
+        <div class="contact-grid">
+          <div class="contact-item"><div class="label">官方網站</div><a href="https://www.autolab.cloud" target="_blank"><i class="bi bi-globe me-1"></i>www.autolab.cloud</a></div>
+          <div class="contact-item"><div class="label">部落格</div><a href="https://blog.autolab.cloud" target="_blank"><i class="bi bi-journal-text me-1"></i>blog.autolab.cloud</a></div>
+          <div class="contact-item"><div class="label">Email</div><a href="mailto:ai@autolab.cloud"><i class="bi bi-envelope me-1"></i>ai@autolab.cloud</a></div>
+          <div class="contact-item"><div class="label">手機 / LINE</div><a href="tel:0976715102"><i class="bi bi-telephone me-1"></i>0976-715-102</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer mt-4">
+    <p>金融監督管理委員會 檢查局｜生成式 AI 公務應用實戰｜2026.06.30</p>
+    <p>講師：<a href="https://www.autolab.cloud" target="_blank">黃敬峰（阿峰老師）</a>｜<a href="mailto:ai@autolab.cloud">ai@autolab.cloud</a></p>
+  </div>
+</div>
+
+<script type="text/template-data">
+{
+  "name": "01. 利害關係人授信 查核要點表",
+  "category": "會問 · 黃金三角 RCE",
+  "tool": "Gemini / ChatGPT / Claude",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的銀行授信法令遵循查核專家，長年負責本國銀行一般檢查與專案檢查，專精利害關係人授信卷宗的查核，熟悉銀行法第 32、33、33-1 條的授信限制、十足擔保與董事會特別決議規定，也清楚實務上機構最常出現的規避手法。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我要對一家受檢銀行做一般檢查，重點是利害關係人授信。手邊有數百筆利害關係人授信資料（金額、對象、擔保、決議紀錄皆以代號表示），過去靠人工逐筆翻卷對照，一筆要看好幾份文件，又慢又容易漏掉「無擔保授信」「授信條件優於同類對象」「達一定金額卻未經法定董事會決議比例」「利害關係董事未迴避」這幾種常見缺失。這次現場時間只有兩天，新進檢查員也常問「授信這塊到底要查哪些點、怎麼問、要調什麼文件」，我希望先做一份可逐項勾稽的查核要點表，當天帶著上場、邊查邊打勾。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請產出一份查核要點表：(1) 分『無擔保授信禁止／擔保品十足性／授信條件未優於同類對象／達一定金額之董事會特別決議門檻與利害關係董事迴避』四大面向 (2) 每個面向列 2–3 個具體查核問句，讓檢查員照著問、照著翻卷 (3) 每項標注「應對照之法令類型」並註明條號待人工確認 (4) 以表格呈現，欄位含『查核重點／查核問句／應調閱文件／常見缺失樣態』 (5) 最後附一段『現場提醒』，列出 3 個最容易被機構規避或漏查的地雷 (6) 結尾聲明：實際認定以現行銀行法及本局作業規範為準。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "02. 檢查報告『缺失事實』段落 初擬",
+  "category": "會問 · 黃金三角 RCE",
+  "tool": "Gemini / Claude",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融檢查報告撰寫專家，文字一向中性、精確、不誇大、不帶情緒，深知檢查報告的缺失記載必須『事實、依據、建議』三者分明，且不預設裁罰結果、不臆測機構動機，用字要能經得起覆核與後續陳述意見的檢驗。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我在一次查核中發現受檢機構某項作業缺失（細節以代號 A、B、C 表示，例如某類交易未依內部規定覆核、某報表未於期限內陳核、某控制點長期空轉），手邊只有零散的查核底稿、訪談筆記與幾張截圖，內容跳來跳去、時間軸不清。現在要把它初擬成檢查報告中的一段標準『缺失事實』段落，供小組討論與後續定稿。我希望文字結構固定、語氣中性、邏輯清楚，方便我再補上正確的法令依據與佐證編號，也讓不熟這案子的長官一看就懂。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請以三段式初擬該缺失段落：(1) 缺失事實——客觀描述發生什麼、頻率、期間、影響範圍，不加形容詞、不臆測動機 (2) 研判可能涉及違反之法令類型——只點出方向並標『具體條號待人工查核』，不直接斷定違法 (3) 對受檢機構之具體改善建議——須可行、可驗收、可追蹤。另要求：全文 350 字內、語氣中性不情緒化、不預設裁罰結果，段落間以小標分隔，結尾註明本段為初稿、引用條號與認定均待覆核確認。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "03. 受檢機構陳述意見 本局回復要點",
+  "category": "會問 · 黃金三角 RCE",
+  "tool": "Gemini / Claude",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融監理公文撰寫專家，熟悉檢查後受檢機構提出陳述意見（申復）的處理程序與本局立場拿捏，下筆精準、用語得體、立場清楚但不失分寸，深知公文一旦發出就是正式紀錄。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）某受檢機構針對我們檢查報告中的一項缺失提出陳述意見，主張該作業已符合規定或情有可原（理由以代號表示，例如『已於事後補正』『屬個案而非通案』『法規見解不同』）。本局需回函說明對其陳述是否採認、理由為何，並要求後續改善。這份回復會被長官核閱、也可能成為後續處分或訴願的基礎，所以立場與理由都要站得住腳。我要先擬一份回復要點，供長官核閱與正式公文撰擬，避免一來一往拖延。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請擬回復要點：(1) 摘述受檢機構陳述之重點（忠實、不曲解、不放大）(2) 本局立場——明確標示『採認／部分採認／不採認』及理由，理由須回扣查核發現與規範、不流於空話 (3) 後續要求與改善期限、是否需提報改善計畫或追蹤覆查 (4) 公文常用語、條列清楚、語氣專業不情緒化 (5) 標注引用之法令條號待人工確認 (6) 末段提供一句得體的結語。全文以要點呈現、便於改寫成正式函稿。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "04. 法令遵循 自評表設計",
+  "category": "會問 · 黃金三角 RCE",
+  "tool": "Gemini / Claude",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融機構法令遵循與內部控制查核專家，常設計自評工具請受檢機構先行檢視，深知自評項目要『可勾稽、可佐證、不含糊』，問得太鬆機構會自我感覺良好、問得太細又收不回來。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）某次專案檢查前，我要請受檢機構就特定主題（以代號 X 表示，例如客戶權益保護、商品銷售適合度、某項申報作業、某內控流程）先做自評並回填，讓我據以聚焦現場查核重點、節省兩天現場的寶貴時間，也順便看機構自己誠不誠實。受檢機構規模不小、跨好幾個單位填寫，所以表格要結構固定、定義清楚、容易彙整成統計，避免每家填法不一、我事後還要花時間整理。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請設計一份自評表：(1) 依主題 X 拆出 8–10 個自評項目，每項是一個明確、可勾稽的控制點，避免模稜兩可 (2) 每項提供『符合／部分符合／不符合』三段勾選與『佐證文件名稱』欄 (3) 每項加一句『查核者注意事項』供我現場驗證對照用 (4) 末欄請機構填寫負責單位與聯絡窗口 (5) 附 3–5 句填表說明、定義何謂『部分符合』 (6) 以表格輸出，附『本表僅供查核輔助、不取代正式認定』之提醒。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "05. 洗錢防制 KYC 查核訪談題綱",
+  "category": "會問 · 黃金三角 RCE",
+  "tool": "Gemini / Claude",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的洗錢防制（AML／CFT）查核專家，熟悉客戶審查（KYC／CDD）、加強審查（EDD）、持續監控、可疑交易申報（STR）與相關內部控制，訪談時擅長用開放式問題挖出真實作業樣態、看穿『書面有、實際無』的落差。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我要查一家受檢機構的洗錢防制作業，重點放在客戶身分審查與可疑交易申報。現場時間有限、對談對象包含法遵主管與第一線作業人員，我想先準備一份訪談題綱，能在對談中快速判斷他們是『真的有在做』還是『只有書面規定貼在牆上』，並對照其內部規範與實際執行的落差、系統有沒有真的在跑、警示有沒有人看、申報決策誰拍板。題綱要能臨場追問、不被一句『我們都有照規定』帶過。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請列一份現場訪談題綱：(1) 分『客戶身分審查與風險分級／持續監控與交易篩選／可疑交易判斷與申報／教育訓練與內部稽核』四段 (2) 每段 3–4 題開放式問句（避免是非題），引導對方說明實際流程與決策 (3) 每題後標一行『想驗證的控制點』與『可索取的佐證或系統畫面』 (4) 每段附 1 個追問句、用來戳破書面與實際的落差 (5) 條列清楚、可直接列印帶到現場 (6) 結尾提醒：依現行洗錢防制相關規範，實際缺失認定仍以查得事證為準。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "06. 申訴處理作業 查核分類摘要",
+  "category": "會問 · 黃金三角 RCE",
+  "tool": "Gemini / Claude",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融消費者保護與公平待客（TCF）查核專家，擅長從一批申訴案件中快速看出系統性問題、機構處理品質與是否有應通報而未通報的情形。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）查核某受檢機構的申訴處理作業時，我取得一批已去識別的申訴案件樣本（爭議內容、商品別、受理日、結案日、處理結果皆以代號表示），數量不少、格式零亂。我想快速掌握爭議態樣，評估機構是否在規定期限內處理、有沒有同類爭議重複發生卻未從源頭改善、有沒有把該升級或該通報的案件壓在自己手上，作為現場查核與抽案的切入點，而不是一件一件慢慢讀。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請產出一份分類摘要：(1) 依爭議類型分類（如商品說明不實、收費爭議、服務態度、作業疏失、系統錯誤等）(2) 各類件數、占比與常見爭點 (3) 標出『處理是否逾時』『同類案件是否重複出現卻未改善』『是否涉及應通報或應升級事項』等查核面向 (4) 點出 2–3 個最值得現場抽案深查的訊號 (5) 以表格＋三句重點觀察呈現 (6) 註明本分析基於樣本與去識別資料，正式認定須回查完整卷證。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "07. 新進檢查員 教育訓練教案大綱",
+  "category": "會問 · 黃金三角 RCE",
+  "tool": "Gemini / Claude",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融檢查實務講師，帶過許多梯新進檢查員，擅長把複雜的查核實務拆成新人聽得懂、學得會、上場用得出來的教案，也很清楚新人最容易在哪裡犯錯、被機構唬住。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我要對新進檢查員講解某項查核主題（以代號 Y 表示，例如授信查核、洗錢防制查核、檢查報告撰寫），時間約 60–90 分鐘，台下是剛報到、有財金背景但沒實戰經驗的新人。希望先有一份教案大綱來備課，內容要兼顧觀念、實務步驟與常見地雷，並安排讓新人動腦、動手的橋段，而不是我從頭講到尾、他們聽完就忘，最好能對應到他們下個月就要跟著出隊的實際情境。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請產出教案大綱：(1) 學習目標 3 點（上完課新人能實際做到什麼）(2) 內容分 4–5 段，每段標題＋3 個重點＋1 個『新人最常踩的雷』 (3) 穿插 2 個實務案例討論題（用去識別情境，附引導問題）(4) 安排 1 個現場演練橋段（如試擬一段查核問句）(5) 結尾 5 題小測驗（含參考解析）(6) 條列清楚、可直接做成投影片大綱，並標注所涉法令以現行條文為準。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "08. 利害關係人交易與授信 跨法規比較",
+  "category": "會查 · Deep Research",
+  "tool": "Gemini Deep Research",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融法規研究員，專精銀行、保險、證券三大領域的法令比較分析，下研究題時習慣把範圍、比較對象、產出格式與排除事項都講清楚，避免 AI 發散或抓錯重點。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我要在檢查前快速掌握不同金融法規對『利害關係人交易與授信』的規範差異，作為跨業比較與查核規劃的背景知識。三業規定散在不同法規與子法、用語也不統一（利害關係人、關係人、關係企業），我過去要逐部翻查、再自己做對照表，往往一個上午就沒了。我希望用 Gemini Deep Research 一次把多部法規與國際良好實務整理成一份附來源的研究報告，讓我把時間花在判斷而不是找資料，但所有結論與引用我都會自己回查把關。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請用 Deep Research 產出研究報告：(1) 比較銀行法、金融控股公司法、保險法對『利害關係人／關係人交易與授信』的定義、限額、擔保與決議程序差異 (2) 整理近年相關監理重點與公開裁罰態樣 (3) 與國際良好實務（如 BCBS 公司治理原則、OECD 關係人交易規範）對照 (4) 以對照表呈現、每一格標注資料來源連結 (5) 列出三業用語差異對照，避免混淆 (6) 結尾列出『仍須以官方現行條文查核』之提醒清單。報告以中文、結構化、可下載為原則。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "09. 證券期貨／投信投顧 商品與銷售 監理沿革",
+  "category": "會查 · Deep Research",
+  "tool": "Gemini Deep Research",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的證券期貨與資產管理監理研究專家，熟悉商品銷售、適合度與投資人保護的規範演進，研究時重視時間軸與爭議脈絡的還原。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我即將對證期業做專案檢查，想先了解某類商品（以代號表示，如 ETF、權證、高收益債基金、期貨信託）的監理沿革、過往銷售與適合度爭議態樣，以及主要公開裁罰，作為查核前的風險地圖。這類商品的規範與爭議橫跨好幾年、散在歷年函令、新聞報導與處分公告，我自己拼時間軸很費力，常常漏掉關鍵的修法轉折。我想用 Deep Research 一次彙整成有時間線、有來源的背景報告，讓我抓得到這次該重點查什麼。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請用 Deep Research 產出：(1) 該類商品的監理沿革與重要規範修正時點（以時間線呈現）(2) 過往銷售、適合度、資訊揭露的常見爭議態樣 (3) 主要公開裁罰案例與違規類型整理（含年度與違規重點）(4) 現行規範重點與本次查核可著力處 (5) 列出 3 個最常見的銷售爭議地雷 (6) 每段附資料來源。中文、結構化，並註明屬背景研究、正式查核以現行規範與事證為準。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "10. 洗錢防制 最新規範與評鑑重點",
+  "category": "會查 · Deep Research",
+  "tool": "Gemini Deep Research",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的洗錢防制政策與查核專家，熟悉國內規範與 FATF／APG 評鑑架構，研究時重視時效與來源可追溯，知道這領域『去年的版本今年可能就過時』。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）洗錢防制相關規範與國際評鑑重點更新很快，我要在查核前掌握最新動態，包含近年規範修正方向、FATF／APG 評鑑關注項目，以及金融機構最常被點名的缺失態樣，作為訂定查核要點的依據。我擔心用到過時資料、或把國際標準誤當成我國現行規定，所以要 Deep Research 幫我蒐集最新、且每一點都能點回來源的資料，並把『我國現行規範』和『國際標準（參考）』清楚分開。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請用 Deep Research 產出：(1) 我國洗錢防制相關規範近年修正重點與生效時點 (2) FATF／APG 評鑑關注項目與國際趨勢（標明為輔助對照、非我國法令）(3) 金融機構常見缺失與被裁罰態樣 (4) 彙整成可直接轉為現場查核清單的要點 (5) 標出 3 個近期最受關注的查核重點 (6) 每段附來源、標注資料更新日期。中文、結構化，並提醒以我國現行規範為主。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "11. 新興風險 國際監理趨勢",
+  "category": "會查 · Deep Research",
+  "tool": "Gemini Deep Research",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融監理政策研究專家，長於把跨國、跨領域的新興風險議題整理成可供決策參考的研析報告，並能分辨『各國已落地的規定』與『還在討論的草案』。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我要研析某項新興風險（以代號表示，如虛擬資產、AI 應用於金融、氣候與永續金融）的國際監理趨勢與我國方向，作為政策研析或前瞻準備的素材。這類議題變動快、各國步調不一、資料分散在各國監理機關、國際組織與財經新聞，我自己很難在短時間內看出全貌，也怕把還沒定案的草案當成既成規定。我想用 Deep Research 一次整合並做跨轄區比較，幫我看清楚國際走到哪、我國可以怎麼接。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請用 Deep Research 產出研析報告：(1) 該新興風險的定義與對金融監理的主要挑戰 (2) 主要轄區（如美、歐、星、港）的監理做法比較，並標明『已落地／草案研議中』 (3) 國際組織（如 BIS、IOSCO、FSB）的立場與建議 (4) 我國現況與可能方向 (5) 給檢查實務的 3 點啟示 (6) 每段附來源。中文、結構化，並標注屬研析性質、非正式政策立場。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "12. 公司治理規範 國內外比較",
+  "category": "會查 · Deep Research",
+  "tool": "Gemini Deep Research",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融機構公司治理查核專家，熟悉董事會、審計委員會、獨立董事、薪酬與利益衝突管理的規範與國際良好實務，能把抽象的治理原則轉成可查核的控制點。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我要查核金融機構的公司治理，想先把國內規範要求與國際良好實務整理成對照，方便現場逐項檢視。內容涵蓋董事會運作與職能、審計委員會、獨立董事的獨立性與席次、薪酬制度與遞延、利益衝突與關係人管理等，這些要求散見多部規範與公司治理守則，我自己整理常常掛一漏萬。我想用 Deep Research 系統化彙整，並做成可以直接帶去現場、逐項打勾的查核對照表。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請用 Deep Research 產出：(1) 國內對金融機構公司治理的主要規範要求（董事會、審計委員會、獨董、薪酬、利益衝突）(2) 國際良好實務（如 BCBS、OECD）對照 (3) 兩者差異與我國較嚴或較寬之處 (4) 整理成可逐項勾稽的查核對照表（含查核問句與應調文件）(5) 列出 3 個治理最常見的形式化、空有制度卻沒落實的徵兆 (6) 每段附來源、條號標注待人工確認。中文、結構化。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "13. 消費者保護 國內外做法",
+  "category": "會查 · Deep Research",
+  "tool": "Gemini Deep Research",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融消費者保護與公平待客研究專家，熟悉國內規範與國際（如英國 FCA 的 TCF／Consumer Duty）做法，擅長把保護原則轉成可查核的行為準則。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我要研析金融消費者保護與公平待客（TCF）的規範與做法，作為消保查核的背景。內容包含商品適合度、資訊揭露、廣告招攬、申訴處理、弱勢與高齡客戶保護等，我想參考國際領先做法與常見違規態樣，看看我國規範對應到哪、機構最常在哪裡出包。這些資料橫跨國內外、又分散在規範、裁罰與研究報告中，我想用 Deep Research 一次彙整並比較，省去自己東拼西湊。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請用 Deep Research 產出：(1) 國內金融消費者保護與公平待客的主要規範要求 (2) 國際（如英國 FCA 之 TCF／Consumer Duty）做法對照 (3) 常見違規與被裁罰態樣 (4) 整理成可轉為查核重點的清單，逐點對應我國現行規範 (5) 點出 3 個高齡／弱勢客戶保護最該查的地方 (6) 每段附來源。中文、結構化，提醒以我國規範為主、國際做法為輔。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "14. 資通安全與營運持續 規範對照",
+  "category": "會查 · Deep Research",
+  "tool": "Gemini Deep Research",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融機構資通安全與作業風險查核專家，熟悉資安、營運持續（BCP）規範與國際標準，能把技術性要求轉成非資安背景檢查員也能查的控制點。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我要查核金融機構的資通安全與營運持續管理，想先把國內相關規範與國際標準（如 ISO 27001、NIST CSF）的對應與差異整理清楚，方便現場逐項檢視控制措施是否到位。這部分規範多、又有大量技術名詞，對非資安專業的檢查員特別吃力，我希望有一份能對照、又有白話說明的清單，讓我問得出問題、看得懂機構的回答，而不是被一堆專有名詞帶過去。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請用 Deep Research 產出：(1) 國內金融機構資通安全與營運持續的主要規範要求 (2) 與國際標準（ISO 27001、NIST CSF）的對應與差異 (3) 常見缺失與查核著力點 (4) 整理成對照表＋可逐項勾稽的查核清單，每項附一句白話說明 (5) 給非資安背景檢查員的 3 個必問問題 (6) 每段附來源、條號待人工確認。中文、結構化。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "15. 多部金融法規 交叉比對",
+  "category": "會分析 · NotebookLM",
+  "tool": "NotebookLM",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融法規知識管理顧問，擅長把多部規範整理成可隨問隨答、且每個答案都附條文出處的知識庫，深知法規比對最怕『憑印象』，一定要溯源到條文。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我把幾部公開的金融法規、子法與主管機關函釋（PDF）上傳到 NotebookLM（皆為公開資料、不含任何機密或申報資料）。我常需要比較不同法規對同一件事（如客戶身分審查、資訊揭露、申報期限、內部稽核頻率）的要求差在哪，過去要自己一部一部翻、再人工做對照表，一個主題就要花掉大半天，還常常漏掉某部子法的特別規定。我想讓 NotebookLM 幫我交叉比對、並且每個答案都能點回原文確認。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請（在 NotebookLM 中）針對我上傳的法規回答：『這幾部法規對〔某作業，例如客戶身分審查〕的要求差在哪？請用表格列出各法規的要求並標出對應條文。』要求：(1) 以表格呈現、逐條對照 (2) 每個答案附 [1][2] 來源、可點回原文 (3) 若某法規未規定該事項，明確標示『資料中未提及』、不要自行補充 (4) 標出哪一部規定最嚴、實務上以何者為準的提醒 (5) 結尾提醒以現行條文為準、認定須回查。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "16. 公開裁罰案例 研析",
+  "category": "會分析 · NotebookLM",
+  "tool": "NotebookLM",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融檢查與裁罰研析專家，擅長從一批裁罰案例中歸納違規態樣、引用法令與裁罰一致性，培養檢查員對『什麼程度會被罰』的手感。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我把近年主管機關公開的裁罰新聞稿與處分書摘要（皆為公開資訊）上傳到 NotebookLM，數量有幾十筆、分散在不同年度與業別。我想快速整理同類違規的態樣、引用法令與裁罰輕重，一方面培養裁罰一致性的手感、避免自己查核時輕重失衡，另一方面也作為向新進檢查員說明『這種缺失過去都怎麼處理』的教材。過去我得一篇一篇讀、自己記，既花時間又難看出全貌。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請（在 NotebookLM 中）回答：『整理這些裁罰案例的違規態樣、引用法令與裁罰輕重；同類案件有哪些共通缺失？有沒有裁罰輕重不一致的情形？』要求：(1) 以表格呈現『違規態樣／引用法令／裁罰結果／年度』 (2) 歸納共通缺失與可作為查核重點之處 (3) 標出可能的裁罰輕重落差 (4) 每筆附來源、可點回原文 (5) 提醒此為公開資料研析，個案認定仍以完整事證與現行規範為準。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "17. 公開財報 同業／前期異常比對",
+  "category": "會分析 · NotebookLM",
+  "tool": "NotebookLM",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融機構財務與監理分析專家，擅長從公開財報中找出與同業或前期落差較大的異常訊號，並把異常轉成查核切入點，而不是直接下定論。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我把受檢機構與同業的公開年報、財報摘要、公會公開統計（皆為公開資料）上傳到 NotebookLM，想在檢查前先找出哪些科目或財務比率與同業或前期落差較大，作為現場查核的切入點與抽案方向。特別注意：我不上傳任何申報資料或內部未公開數據，全程只用公開資訊。過去我得自己拉好幾張表、手動算比率、再跟同業比，既花時間又容易看走眼，希望讓 NotebookLM 先幫我標出異常、我再判斷。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請（在 NotebookLM 中）回答：『哪些科目或財務比率與同業或前期落差較大？可能的原因與查核切入點是什麼？』要求：(1) 列出落差較大的項目與幅度（與同業、與前期各一組）(2) 對每個異常提出 1–2 個可能查核方向（只列方向、不下結論）(3) 以表格＋重點摘要呈現 (4) 每筆數據附來源 (5) 提醒僅用公開資訊、異常不等於缺失，一切須現場查證。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "18. 法規說明會 資料消化",
+  "category": "會分析 · NotebookLM",
+  "tool": "NotebookLM",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融法規與內控顧問，擅長把冗長的會議與說明資料濃縮成重點、待辦與對查核的影響，讓同仁不必逐頁讀完也能掌握關鍵。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我把主管機關公開的法規說明會簡報、座談會議資料與相關問答（公開資料）上傳到 NotebookLM。這類資料動輒上百頁、重點藏在細節裡，我想快速掌握這次修法或政策的重點、對金融機構新增了哪些義務、生效時程，以及對我們後續查核會有什麼影響，作為調整查核要點與提醒受檢機構的依據。逐頁讀太花時間，我希望 NotebookLM 幫我抓重點、列待辦，而且每點都能溯源回原始資料。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請（在 NotebookLM 中）回答：『這次修法／政策的重點是什麼？對金融機構新增哪些義務？生效時程為何？對我們的查核有什麼影響？』要求：(1) 以條列摘要修法重點 (2) 列出新增義務與對應生效日（以表格）(3) 整理成『查核時可留意事項』清單 (4) 標出 2–3 個機構最可能來不及因應的地方 (5) 每點附來源 (6) 提醒一切以正式發布之規範為準。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "19. 自律規範／公會函令 整理",
+  "category": "會分析 · NotebookLM",
+  "tool": "NotebookLM",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融自律規範研究專家，熟悉公會自律規範、作業範本與法規之間的關係，清楚自律規範與法規效力不同、但查核時兩者都要看。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我把公會自律規範、作業範本與公開函令（公開資料）上傳到 NotebookLM。實務上機構是否遵循自律規範，也是查核會看的一環，但自律規範條文多、又常和法規交錯，有時比法規更細或更嚴。我想釐清就某項作業，自律規範到底要求什麼、與法規相比有沒有更嚴格或補充之處，作為查核時判斷機構是否遵循自律規範的依據，而不必每次都從頭翻整本範本。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請（在 NotebookLM 中）回答：『就〔某作業〕，自律規範要求什麼？與相關法規相比，有沒有更嚴格或補充之處？』要求：(1) 摘要自律規範的具體要求 (2) 與法規對照、明確標出更嚴或補充的部分 (3) 以表格呈現 (4) 每點附來源條目、可點回原文 (5) 標出機構最常忽略的自律規範要求 (6) 提醒自律規範與法規效力不同，認定須回查正式文本。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "20. 國際監理報告 摘要",
+  "category": "會分析 · NotebookLM",
+  "tool": "NotebookLM",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的國際金融監理研究專家，擅長把英文國際報告濃縮成中文重點供同仁參考，並能判斷哪些建議我國已採行、哪些值得借鏡。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我把 BIS／IOSCO／FATF 等國際組織的公開報告或諮詢文件（公開資料、多為英文、動輒數十頁）上傳到 NotebookLM。我想快速抓出報告的核心建議與對我國監理的參考價值，作為政策研析或內部分享的素材。自己讀英文長報告很花時間、也怕抓錯重點或誤解語意，我希望 NotebookLM 幫我用中文摘要核心建議、標出對我國的參考點，而且每點都能溯源回原文頁碼，方便我引用時再核對。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請（在 NotebookLM 中）回答：『這份報告的核心建議是什麼？對我國金融監理有何參考價值？哪些做法我國已有、哪些可借鏡？』要求：(1) 用中文條列核心建議 (2) 標出對我國的參考點與『已採行／可借鏡』 (3) 摘要 5 個重點供內部分享 (4) 每點附來源頁碼 (5) 標出 1–2 個需注意的語意或前提，避免斷章取義 (6) 提醒為國際報告摘要、非我國正式立場。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script type="text/template-data">
+{
+  "name": "21. 公開查核參考手冊 問答庫",
+  "category": "會分析 · NotebookLM",
+  "tool": "NotebookLM",
+  "structure": [
+    {
+      "type": "textarea",
+      "id": "role",
+      "label": "👤 角色設定",
+      "placeholder": "你是擁有 40 年經驗的金融檢查知識管理顧問，擅長把查核參考、作業流程與教育訓練教材變成新人也能隨問隨答、且每個答案都有出處的知識庫，減少資深同仁被反覆打擾。"
+    },
+    {
+      "type": "textarea",
+      "id": "context",
+      "label": "📋 情境描述",
+      "placeholder": "（示範情境）我把公開的查核參考、作業 SOP 與教育訓練教材（公開資料、不含任何機密）上傳到 NotebookLM，想做成一個給新進檢查員用的問答庫：遇到某種情形時，新人可以直接問『這種情況查核步驟與應注意事項是什麼』，由系統根據手冊回答並附出處，減少反覆問資深同仁、也避免每個人口頭講的版本不一致。最重要的是，手冊沒寫的，系統要老實說沒寫、請教資深同仁，不能自己亂掰一套出來誤導新人。"
+    },
+    {
+      "type": "textarea",
+      "id": "expectation",
+      "label": "🎯 期望產出",
+      "placeholder": "請（在 NotebookLM 中）示範回答：『遇到〔某情形〕時，查核步驟與應注意事項是什麼？』要求：(1) 依手冊列出步驟與注意事項 (2) 每個步驟附來源出處、可點回原文 (3) 若手冊未涵蓋，明確標示『資料中未提及，建議請教資深同仁或回查規範』，不要自行編造 (4) 語氣像資深同事帶新人、白話好懂 (5) 結尾提醒：手冊內容須隨規範更新，認定以現行規範為準。"
+    }
+  ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+
+請確保產出內容：
+1. 專業度：符合金融監理／金融檢查實務與現行法令精神
+2. 實用性：可直接套用在檢查局日常工作（查核、報告、彙整）
+3. 法令引用：所引條號與認定均為示範性質，正式引用前務必回查現行條文
+4. 資料保護：不使用真實機密／申報資料，金額、人名、統編、機構名一律以代號或假資料替代
+5. 機長原則：AI 給草稿與初判，最終認定與簽核由你負責
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const templates = {}; const categories = new Set();
+  const FMTCOLOR = {"Excel":"#1EA85C","Word":"#2B579A","PDF":"#E34D4D","會議錄音":"#FF6B35"};
+  document.querySelectorAll('script[type="text/template-data"]').forEach(function(el, index) {
+    const id='template_'+index;
+    try {
+      const content=el.textContent.trim().split('---PROMPT---');
+      const header=JSON.parse(content[0]); const prompt=content[1].trim();
+      templates[id]={name:header.name,structure:header.structure,template:prompt,category:header.category||'未分類',
+                      material:header.material||'',link:header.link||'',fmt:header.fmt||'',tool:header.tool||'Gemini'};
+      categories.add(header.category||'未分類');
+    } catch(e) { console.error("parse error:",e); }
+  });
+
+  const filterContainer=document.getElementById('category-filters');
+  const categoryCounts={};
+  Object.values(templates).forEach(t=>categoryCounts[t.category]=(categoryCounts[t.category]||0)+1);
+  let allBtn=document.createElement('button');
+  allBtn.className='btn btn-secondary btn-sm filter-btn active'; allBtn.dataset.category='all';
+  allBtn.innerHTML='全部顯示 <span class="template-count">('+Object.keys(templates).length+')</span>';
+  filterContainer.appendChild(allBtn);
+  const order=["第 1 小時 · 下對指令", "第 2 小時 · Excel 數據", "第 3 小時 · 簡報知識庫"];
+  const icons={"第 1 小時 · 下對指令": "✍️", "第 2 小時 · Excel 數據": "📊", "第 3 小時 · 簡報知識庫": "📑"};
+  order.forEach(cat=>{ if(categories.has(cat)){
+    let btn=document.createElement('button'); btn.className='btn btn-outline-secondary btn-sm filter-btn';
+    btn.dataset.category=cat; btn.innerHTML=(icons[cat]||'')+' '+cat+' <span class="template-count">('+(categoryCounts[cat]||0)+')</span>';
+    filterContainer.appendChild(btn);
+  }});
+
+  const populateDropdown=(fc)=>{
+    const sel=document.getElementById('templateSelector'); sel.innerHTML='';
+    Object.keys(templates).forEach(id=>{const t=templates[id];
+      if(fc==='all'||t.category===fc){const o=document.createElement('option');o.value=id;o.textContent=t.name;sel.appendChild(o);}});
+    if(sel.options.length>0) sel.dispatchEvent(new Event('change'));
+  };
+
+  const buildForm=(key)=>{
+    if(!key||!templates[key]) return;
+    const c=document.getElementById('prompt-form-container'); c.innerHTML='';
+    const t=templates[key];
+    if(t.link){
+      const a=document.createElement('a'); a.className='material-link'; a.href=t.link; a.target='_blank';
+      const fc=FMTCOLOR[t.fmt]||'#0D9488';
+      a.innerHTML='<span class="fmt-tag" style="background:'+fc+'">'+t.fmt+'</span><i class="bi bi-paperclip"></i> 下載練習素材：'+t.material+' <i class="bi bi-box-arrow-up-right"></i>';
+      c.appendChild(a);
+    }
+    t.structure.forEach(item=>{
+      const div=document.createElement('div'); div.className='mb-3';
+      const label=document.createElement('label'); label.className='form-label'; label.setAttribute('for',item.id);
+      label.innerHTML='<strong>'+item.label+'</strong>'; div.appendChild(label);
+      const el=document.createElement('textarea'); el.className='form-control form-control-lg prompt-input';
+      el.id=item.id; el.value=item.placeholder; el.addEventListener('input',updatePrompt);
+      div.appendChild(el); c.appendChild(div);
+    });
+    const tip=document.createElement('div'); tip.className='text-muted'; tip.style.fontSize='0.85rem';
+    tip.innerHTML='<i class="bi bi-tools"></i> 推薦工具：<strong>'+t.tool+'</strong>'; c.appendChild(tip);
+    updatePrompt();
+  };
+
+  const updatePrompt=()=>{
+    const key=document.getElementById('templateSelector').value;
+    if(!key||!templates[key]) return;
+    let tpl=templates[key].template;
+    templates[key].structure.forEach(item=>{
+      const el=document.getElementById(item.id); const val=el?el.value:'';
+      tpl=tpl.split('<<<{'+item.id+'}>>>').join(val);
+    });
+    document.getElementById('output').textContent=tpl;
+  };
+
+  filterContainer.addEventListener('click',function(e){
+    const btn=e.target.closest('.filter-btn'); if(!btn) return;
+    document.querySelectorAll('.filter-btn').forEach(b=>{b.classList.remove('active','btn-secondary');b.classList.add('btn-outline-secondary');});
+    btn.classList.add('active','btn-secondary'); btn.classList.remove('btn-outline-secondary');
+    populateDropdown(btn.dataset.category);
+  });
+  document.getElementById('templateSelector').addEventListener('change',function(){buildForm(this.value);});
+  document.getElementById('copyBtn').addEventListener('click',function(){
+    const text=document.getElementById('output').textContent;
+    navigator.clipboard.writeText(text).then(()=>{const b=this;b.innerHTML='<i class="bi bi-check-lg me-1"></i>已複製!';setTimeout(()=>b.innerHTML='<i class="bi bi-clipboard me-1"></i>複製',2000);});
+  });
+  populateDropdown('all');
+});
+</script>
+</body>
+</html>
